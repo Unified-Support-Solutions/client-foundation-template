@@ -1,0 +1,14 @@
+{
+  "name": "client-foundation",
+  "owner": {
+    "name": "Client"
+  },
+  "plugins": [
+    {
+      "name": "client-foundation",
+      "source": "./",
+      "description": "This client's foundation skills."
+    }
+  ],
+  "description": "This client's five-layer foundation skills."
+}

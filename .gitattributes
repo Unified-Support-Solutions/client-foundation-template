@@ -1,0 +1,5 @@
+# Five-layer foundation: these logs only ever gain rows at the bottom. When two people add rows at the
+# same time, git keeps both sets instead of stopping on a merge conflict.
+4-trust/change-log.md merge=union
+4-trust/actions.md merge=union
+4-trust/results.md merge=union

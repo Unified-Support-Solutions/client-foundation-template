@@ -1,0 +1,8 @@
+{
+  "name": "client-foundation",
+  "description": "This client's own skills (their task skills). The shared skills come from the foundation plugin.",
+  "version": "0.1.0",
+  "skills": [
+    "./3-intelligence/skills/"
+  ]
+}

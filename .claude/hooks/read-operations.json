@@ -1,0 +1,85 @@
+{
+  "_note": "Connector operations verified as reads, scoped by connector. The connector is the server name with Claude's prefixes removed (claude_ai_, plugin_<name>_), lower case. Only these pass without asking; anything else asks. Clients add their own in 4-trust/read-operations.md as 'connector: operation'.",
+  "reads": {
+    "hubspot": [
+      "search_crm_objects",
+      "get_crm_objects",
+      "query_crm_data",
+      "get_properties",
+      "search_properties",
+      "get_user_details",
+      "get_organization_details",
+      "discover_hubspot_schema",
+      "search_owners",
+      "read_campaign_data",
+      "query_segments",
+      "search_communications",
+      "search_conversations",
+      "get_content_analytics_report",
+      "get_campaign_attribution_reports"
+    ],
+    "gmail": [
+      "search_threads",
+      "get_thread",
+      "get_message",
+      "list_labels",
+      "list_drafts",
+      "get_draft"
+    ],
+    "google_calendar": [
+      "list_events",
+      "get_event",
+      "list_calendars",
+      "search_events",
+      "suggest_time"
+    ],
+    "google_drive": [
+      "search_files",
+      "read_file_content",
+      "get_file_metadata",
+      "list_recent_files",
+      "download_file_content",
+      "get_file_permissions",
+      "list_shared_drives",
+      "get_shared_drive_metadata",
+      "list_file_revisions"
+    ],
+    "google_docs": [
+      "read_doc"
+    ],
+    "google_sheets": [
+      "get_values",
+      "get_spreadsheet"
+    ],
+    "google_slides": [
+      "read_presentation",
+      "read_slide_page"
+    ],
+    "slack": [
+      "slack_read_channel",
+      "slack_read_thread",
+      "slack_search_public",
+      "slack_search_public_and_private",
+      "slack_search_channels",
+      "slack_search_users",
+      "slack_read_user_profile",
+      "slack_list_user_channels",
+      "slack_read_canvas"
+    ],
+    "linear": [
+      "get_issue",
+      "list_issues",
+      "list_comments",
+      "get_project",
+      "list_projects",
+      "get_document",
+      "list_documents",
+      "list_teams",
+      "list_users",
+      "get_user"
+    ],
+    "northwindcrm": [
+      "search_companies"
+    ]
+  }
+}

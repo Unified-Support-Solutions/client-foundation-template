@@ -1,0 +1,20 @@
+# Never store secrets in this foundation.
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*credentials*.json
+*secret*.json
+*token*.json
+secrets.*
+# Large exports and generated files
+node_modules/
+*.zip
+.DS_Store
+
+# Each person's own context
+CLAUDE.local.md
+
+# Session stamps used by the hooks
+.claude/state/
