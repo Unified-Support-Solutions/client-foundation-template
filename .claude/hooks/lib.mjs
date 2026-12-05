@@ -282,3 +282,11 @@ export function parseContextUsage(text, root) {
   const folder = files.filter((f) => f.inFolder).reduce((a, f) => a + (f.tokens || 0), 0);
   return { total, messages, folder, files };
 }
+
+// In these permission modes nobody is shown an "ask": the app answers it (auto mode's reviewer) or skips
+// it. A change that needs a person is refused there instead, with the way to get a person.
+export const NO_PERSON_MODES = new Set(['auto', 'bypassPermissions', 'dontAsk']);
+export function decideAsk(reason, mode) {
+  if (NO_PERSON_MODES.has(String(mode || ''))) return { decision: 'deny', reason: `${reason} This session is in "${mode}" permission mode, where nobody is asked, so the change was not made. To make it, switch to the default mode (the mode picker, or Shift+Tab in the terminal) and try again, so a person approves it.` };
+  return { decision: 'ask', reason };
+}

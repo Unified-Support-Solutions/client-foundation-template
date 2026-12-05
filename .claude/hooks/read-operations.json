@@ -16,7 +16,15 @@
       "search_communications",
       "search_conversations",
       "get_content_analytics_report",
-      "get_campaign_attribution_reports"
+      "get_campaign_attribution_reports",
+      "get_aeo_metrics",
+      "get_conversation_channel_metadata",
+      "get_social_channels",
+      "get_social_post_analytics",
+      "read_social_posts",
+      "search_intent_signals",
+      "tool_guidance",
+      "crm_property_history"
     ],
     "gmail": [
       "search_threads",
@@ -24,7 +32,8 @@
       "get_message",
       "list_labels",
       "list_drafts",
-      "get_draft"
+      "get_draft",
+      "download_gmail_attachment"
     ],
     "google_calendar": [
       "list_events",
@@ -53,7 +62,8 @@
     ],
     "google_slides": [
       "read_presentation",
-      "read_slide_page"
+      "read_slide_page",
+      "read_slide_page_thumbnail"
     ],
     "slack": [
       "slack_read_channel",
@@ -64,7 +74,13 @@
       "slack_search_users",
       "slack_read_user_profile",
       "slack_list_user_channels",
-      "slack_read_canvas"
+      "slack_read_canvas",
+      "slack_get_reactions",
+      "slack_list_channel_members",
+      "slack_read_file",
+      "slack_read_list",
+      "slack_read_list_comments",
+      "slack_search_emojis"
     ],
     "linear": [
       "get_issue",
@@ -76,7 +92,33 @@
       "list_documents",
       "list_teams",
       "list_users",
-      "get_user"
+      "get_user",
+      "get_attachment",
+      "get_diff",
+      "get_diff_threads",
+      "get_issue_status",
+      "get_milestone",
+      "get_notifications",
+      "get_release",
+      "get_release_note",
+      "get_status_updates",
+      "get_team",
+      "get_template",
+      "get_triage_responsibility",
+      "get_workspace",
+      "list_custom_views",
+      "list_cycles",
+      "list_diffs",
+      "list_issue_labels",
+      "list_issue_statuses",
+      "list_milestones",
+      "list_project_labels",
+      "list_release_notes",
+      "list_release_pipelines",
+      "list_releases",
+      "list_templates",
+      "search_documentation",
+      "whoami"
     ],
     "northwindcrm": [
       "search_companies"

@@ -72,7 +72,10 @@ if (has('--print-schedule')) {
 
 if (has('--status')) {
   let last = null; try { last = JSON.parse(fs.readFileSync(path.join(STATE, 'dream-last.json'), 'utf8')); } catch {}
-  console.log(JSON.stringify({ settings: settings(), scheduled: scheduled(), turned_off: fs.existsSync(OFF), last_run: last ? new Date(last.ran).toISOString() : null, last_output: last?.output || null }, null, 2));
+  const sch = scheduled();
+  // Inside Claude Code's sandbox, launchctl cannot see the user's jobs: a plist in place then means "cannot tell", not "off".
+  const unreadable = !sch && process.platform === 'darwin' && fs.existsSync(plist) && spawnSync('launchctl', ['list'], { encoding: 'utf8' }).stdout.trim() === '';
+  console.log(JSON.stringify({ settings: settings(), scheduled: sch, scheduler_unreadable: unreadable, schedule_file: process.platform === 'darwin' ? fs.existsSync(plist) : undefined, turned_off: fs.existsSync(OFF), last_run: last ? new Date(last.ran).toISOString() : null, last_output: last?.output || null }, null, 2));
   process.exit(0);
 }
 
@@ -88,7 +91,8 @@ if (has('--schedule') || has('--unschedule')) {
     if (scheduled()) { const r = spawnSync('launchctl', ['bootout', `gui/${uid}/${LABEL}`], { encoding: 'utf8' }); if (r.status !== 0) { ok = false; msg = r.stderr; } }
     if (has('--unschedule')) { try { fs.unlinkSync(plist); } catch (e) { if (e.code !== 'ENOENT') { ok = false; msg = e.message; } } }
     else if (ok) {
-      fs.mkdirSync(path.dirname(plist), { recursive: true }); fs.writeFileSync(plist, job.plist);
+      try { fs.mkdirSync(path.dirname(plist), { recursive: true }); fs.writeFileSync(plist, job.plist); }
+      catch (e) { if (e.code === 'EPERM' || e.code === 'EACCES') { console.error(`Could not write the schedule (${e.code}): Claude Code's sandbox does not allow writing to ~/Library/LaunchAgents. Run this one command outside the sandbox, in Terminal:\n  cd "${root}" && node .claude/hooks/dream.mjs --schedule`); process.exit(3); } throw e; }
       const r = spawnSync('launchctl', ['bootstrap', `gui/${uid}`, plist], { encoding: 'utf8' }); ok = r.status === 0; msg = r.stderr;
     }
   } else if (process.platform === 'win32') {

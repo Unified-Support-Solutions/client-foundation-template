@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const root = process.env.CLAUDE_PROJECT_DIR || path.resolve(dir, '../..');
 const STATE = path.join(root, '.claude/state');
-const MAX_SESSIONS = Number(process.env.DREAM_MAX_SESSIONS) || 20, MAX_PER_SESSION = 6000, MAX_TOTAL = 60000;
+const MAX_SESSIONS = Number(process.env.DREAM_MAX_SESSIONS) || 20, MAX_PER_SESSION = 20000, MAX_TOTAL = 80000;
 // Sessions the foundation runs by itself are not evidence of how people work: skip them.
 const SKIP_MARKERS = ['FOUNDATION-DREAM-RUN', 'This is a test: do not change any file', 'Without using tools, quote any lines in your context'];
 
@@ -49,14 +49,18 @@ export function transcriptsDir(r = root) {
 // Best-effort scrub, used on the dream's input and again on its output. It catches common forms; it
 // cannot catch everything, which is why proposals stay local by default and regulated clients do not dream.
 export function redact(text) {
-  return String(text)
+  // Calendar dates and times (2026-12-04, 14:30) are kept: they are not personal, and the dream header needs them.
+  const kept = [];
+  const held = String(text).replace(/\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?Z?)?\b|\b\d{1,2}:\d{2}\b/g, (m) => { kept.push(m); return `\u0000${kept.length - 1}\u0000`; });
+  return held
     .replace(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu, '[email]')
     .replace(/https?:\/\/\S+|www\.\S+/g, '[link]')
     .replace(/\b(pass(word|wd|code|phrase)?|pwd|pin|secret|token|api[ _-]?key|access[ _-]?key)\b\s*(is|[:=])\s*\S+/giu, '[secret]')
     .replace(/\b\p{Nd}{1,5}\s+(?:[\p{L}]+\s){0,3}(?:street|st|avenue|ave|road|rd|boulevard|blvd|lane|ln|drive|dr|way|court|ct|place|pl|square|sq|terrace|close|crescent|rua|calle|strasse|straße)\b\.?/giu, '[address]')
     .replace(/\+?\p{Nd}[\p{Nd}\s().\/-]{6,}\p{Nd}/gu, (m) => ((m.match(/\p{Nd}/gu) || []).length >= 7 ? '[number]' : m))
     .replace(/\p{Nd}{4,}/gu, '[number]')
-    .replace(/\b(?=[\p{L}\p{Nd}-]*\p{Nd})(?=[\p{L}\p{Nd}-]*\p{L})[\p{L}\p{Nd}][\p{L}\p{Nd}-]{5,}\b/gu, (m) => (/^\p{L}+$/u.test(m) ? m : '[id]'));
+    .replace(/\b(?=[\p{L}\p{Nd}-]*\p{Nd})(?=[\p{L}\p{Nd}-]*\p{L})[\p{L}\p{Nd}][\p{L}\p{Nd}-]{5,}\b/gu, (m) => (/^\p{L}+$/u.test(m) ? m : '[id]'))
+    .replace(/\u0000(\d+)\u0000/g, (_, i) => kept[Number(i)]);
 }
 
 // Health and medical content: any sentence that mentions one of these is removed whole.
@@ -71,11 +75,13 @@ export function dropHealthSentences(text) {
 // except team members. Both parts are returned.
 export function personNames(text, team = []) {
   const keep = new Set(team.flatMap((n) => [n.toLowerCase(), ...n.toLowerCase().split(/\s+/)]));
+  const STARTERS = new Set(['step', 'part', 'rule', 'layer', 'task', 'hi', 'hello', 'thanks', 'thank', 'dear', 'note', 'table', 'section', 'example', 'test', 'run', 'keep', 'stage', 'version', 'phase', 'round', 'question', 'answer', 'yes', 'no', 'ok', 'okay', 'great', 'good', 'next', 'then', 'now', 'also']);
   const COMMON = new Set(['the', 'this', 'that', 'active', 'customer', 'customers', 'friday', 'monday', 'tuesday', 'wednesday', 'thursday', 'saturday', 'sunday', 'claude', 'code', 'person', 'session', 'weekly', 'renewal', 'account', 'crm', 'data', 'identity', 'context', 'value', 'model', 'trust', 'interface', 'intelligence', 'customer value', 'proposals', 'dream', 'left', 'kind', 'change', 'why', 'quote', 'owner', 'for', 'your', 'foundation', 'team', 'head', 'success', 'lead', 'ops', 'revops', 'sales', 'marketing', 'update', 'client', 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']);
   const out = new Set();
   for (const m of String(text).matchAll(/(?<![\p{L}])(\p{Lu}[\p{Ll}'’-]+)\s+(\p{Lu}[\p{Ll}'’-]+)(?![\p{L}])/gu)) {
     const [, a, b] = m;
-    if (COMMON.has(a.toLowerCase()) || COMMON.has(b.toLowerCase()) || keep.has(`${a} ${b}`.toLowerCase()) || keep.has(a.toLowerCase())) continue;
+    // Skip the pair if either word is common, a sentence starter, or part of a team member's name.
+    if ([a, b].some((w) => COMMON.has(w.toLowerCase()) || STARTERS.has(w.toLowerCase()) || keep.has(w.toLowerCase()))) continue;
     out.add(a); out.add(b);
   }
   return [...out];
@@ -106,7 +112,8 @@ export function extractSession(file) {
     if (typeof c === 'string') text = c;
     else if (Array.isArray(c)) text = c.filter((b) => b.type === 'text').map((b) => b.text).join('\n');
     text = text.trim();
-    if (!text || /^<(command|local-command|system-reminder)/.test(text)) continue;
+    // Not conversation: slash-command wrappers, reminders, and skill or file text the app loaded (isMeta).
+    if (!text || d.isMeta || /^<(command|local-command|system-reminder)/.test(text) || /^Base directory for this skill:/.test(text)) continue;
     turns.push({ who: d.type === 'user' ? 'Person' : 'Claude', text });
   }
   return turns;
@@ -165,6 +172,9 @@ if (isMain) {
   // Names to keep out come from the transcripts and from the foundation's own files (minus the team).
   let team = [];
   try { team = fs.readdirSync(path.join(root, '3-intelligence/people')).map((f) => f.replace(/\.md$/, '').split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')); } catch {}
+  // The team in CLAUDE.md (the "Who we are" section) and the person in CLAUDE.local.md are team too.
+  for (const f of ['CLAUDE.md', 'FOUNDATION.md']) { try { const t = fs.readFileSync(path.join(root, f), 'utf8'); const sec = (t.split(/^## /m).find((x) => /^Who we are/i.test(x)) || ''); for (const m of sec.matchAll(/(\p{Lu}[\p{Ll}'’-]+(?:\s+\p{Lu}[\p{Ll}'’-]+)+)/gu)) team.push(m[1]); } catch {} }
+  try { const m = fs.readFileSync(path.join(root, 'CLAUDE.local.md'), 'utf8').match(/I am ([\p{Lu}][\p{L}'’-]+(?:\s+[\p{Lu}][\p{L}'’-]+)*)/u); if (m) team.push(m[1]); } catch {}
   let corpus = '';
   const walk = (d, depth = 0) => { if (depth > 4) return; try { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.name.startsWith('.') || e.name === 'node_modules') continue; const q = path.join(d, e.name); if (e.isDirectory()) walk(q, depth + 1); else if (/\.(md|json|csv|txt)$/.test(e.name) && corpus.length < 2e6) corpus += '\n' + fs.readFileSync(q, 'utf8'); } } catch {} };
   walk(root);

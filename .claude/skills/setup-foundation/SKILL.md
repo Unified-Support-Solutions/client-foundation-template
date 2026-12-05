@@ -17,6 +17,8 @@ The person in front of you may know nothing about this folder. Guide them. They 
 - Is this folder a git repository (`git rev-parse --is-inside-work-tree`)? If not, ask before running `git init`, and say why: git keeps every earlier version of every file.
 - Is CLAUDE.md (or FOUNDATION.md in an existing project) still full of blanks such as `{{COMPANY}}`? If not, setup was already done: say so and offer the `foundation-tour` instead.
 
+**Trust files** (`4-trust/system-access.md`, `decisions.md`, `actions.md`, `value.md`, `dreaming.md`, `read-operations.md`) are changed only with the Edit tool, which shows the change and asks me. Shell writes to them are refused. Before you start, check the permission mode: if the session is in auto mode or skips permissions, tell me that changes needing my approval will be refused until I switch to the default mode.
+
 **How to run the steps.** In the steps below, "me" and "my" mean the person you are guiding. Stop at the end of each step, show them what you did in plain words, and ask before moving on. One question at a time. If they do not know an answer, say that is fine, write `[TO CONFIRM]`, and continue.
 
 **Step 1. Interview me.**
@@ -24,7 +26,7 @@ Ask me these questions, one at a time. Wait for each answer.
 1. What is your name, your role and your company?
 2. What are your two or three priorities for the next 90 days?
 3. Who else will use this folder? For each person: name and role.
-4. Can our conversations with Claude include health, financial or other regulated personal data (for example patient or account details)? If yes, dreaming stays off (set `Regulated data: yes` and `Dreaming: off` in `4-trust/dreaming.md`).
+4. Can our conversations with Claude include regulated personal data? Explain first, in two sentences: regulated data means details about identifiable people that a law protects, such as patient health information, bank or card account numbers, or government ID numbers. Ordinary business content (clients' company names, deals, emails about projects, your own team) is not regulated, so for most teams the answer is no. Also say what it decides: if no, a nightly review of this folder's conversations runs on this computer and suggests improvements; if yes, it stays off (set `Regulated data: yes` and `Dreaming: off` in `4-trust/dreaming.md`).
 5. Do you have existing files to bring in? If yes, where are they?
 
 **Step 2. Find my first task.**
@@ -90,7 +92,7 @@ Give me one page:
 - anything sensitive from Step 9
 - the second-choice task from `3-intelligence/task-candidates.md`, as the next task.
 
-Then, unless I answered yes to regulated data, turn on dreaming as the kit does at install: run `node .claude/hooks/dream.mjs --schedule`. Proposals stay on my computer (`.claude/state/dreams/`). Record the choice in `4-trust/decisions.md`. Then add one line to `4-trust/change-log.md` for this setup. Last, run `node .claude/hooks/check.mjs --live` and show me the result. Fix every FAIL line before you stop. The WARN lines are my next steps.
+Then, unless I answered yes to regulated data, turn on dreaming as the kit does at install: run `node .claude/hooks/dream.mjs --schedule`. Inside Claude Code's sandbox this is expected to fail, because the sandbox does not allow writing the schedule to `~/Library/LaunchAgents`. If it fails, ask me to approve running that one command outside the sandbox, or give me the line it prints to run in Terminal. Do not try other ways around it. Proposals stay on my computer (`.claude/state/dreams/`). Record the choice in `4-trust/decisions.md`. Then add one line to `4-trust/change-log.md` for this setup. Last, run `node .claude/hooks/check.mjs --live` and show me the result. Fix every FAIL line before you stop. The WARN lines are my next steps.
 
 Do not delete anything at any step.
 

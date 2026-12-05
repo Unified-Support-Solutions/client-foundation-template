@@ -9,11 +9,11 @@
 //  - asks the person before Claude changes a trust file or the foundation's settings
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, readStdin, parseEntries, valueProblems, stageOf } from './lib.mjs';
+import { ROOT, readStdin, parseEntries, valueProblems, stageOf, decideAsk } from './lib.mjs';
 
-const { tool_name = '', tool_input = {} } = readStdin();
+const { tool_name = '', tool_input = {}, permission_mode = '' } = readStdin();
 const block = (why) => { process.stderr.write(`Blocked by 4-trust guard: ${why}`); process.exit(2); };
-const ask = (why) => { process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: why } })); process.exit(0); };
+const ask = (why) => { const d = decideAsk(why, permission_mode); process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: d.decision, permissionDecisionReason: d.reason } })); process.exit(0); };
 
 const norm = (p) => String(p || '').replace(/\\/g, '/');
 const isSecretPath = (p) => {
@@ -62,7 +62,12 @@ if (['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(tool_name)) {
 }
 if (tool_name !== 'Bash' && tool_name !== 'PowerShell') process.exit(0);
 
-const cmd = String(tool_input.command || '');
+// The command itself, without the text of here-documents (<<EOF ... EOF): text being written is data,
+// so a note that mentions a delete is not a delete.
+const stripHeredocs = (c) => { const lines = String(c).split('\n'); const out = []; let end = null;
+  for (const l of lines) { if (end) { if (l.trim() === end) end = null; continue; } out.push(l); const m = l.match(/<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1/); if (m) end = m[2]; }
+  return out.join('\n'); };
+const cmd = stripHeredocs(tool_input.command || '');
 // Split into parts at new lines, ;, &&, ||, |, and inside $( ) and backticks.
 const parts = cmd.replace(/\$\(|`/g, '\n').split(/\n|;|&&|\|\||\|/).map((s) => s.trim()).filter(Boolean);
 const DELETERS = new Set(['rm', 'rmdir', 'unlink', 'shred', 'srm', 'trash', 'del', 'erase', 'rd', 'remove-item', 'ri', 'clear-content']);
@@ -71,15 +76,15 @@ const DELETE_API = /os\.(remove|unlink|rmdir)|shutil\.rmtree|\.unlink\(|unlinkSy
 // A script one-liner (python -c, node -e…) that deletes: check the whole command, since the script
 // itself may contain ; or quotes.
 const firstWord = (p) => (p.split(/\s+/).map((w) => w.replace(/['"\\]/g, '')).find((w) => w && !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w) && w !== 'sudo') || '').split('/').pop().toLowerCase();
-if (parts.some((p) => INTERP.test(firstWord(p))) && DELETE_API.test(cmd)) block('deleting files through a script is not allowed. Move the file to _inbox/ and tell the user.');
+if (parts.some((p) => INTERP.test(firstWord(p))) && DELETE_API.test(cmd)) block(`deleting files through a script is not allowed (matched "${cmd.match(DELETE_API)[0]}"). Move the file to _inbox/ and tell the user.`);
 for (const part of parts) {
   const words = part.split(/\s+/).map((w) => w.replace(/['"\\]/g, ''));
   let i = 0;
   while (i < words.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]) || ['sudo', 'command', 'exec', 'nohup', 'time', 'env', 'nice', 'xargs', 'builtin'].includes(words[i]) || /^-/.test(words[i]))) i++;
   const first = (words[i] || '').split('/').pop().toLowerCase();
-  if (DELETERS.has(first)) block('deleting is not allowed. Move the file to _inbox/ and tell the user.');
-  if (first === 'git' && /^(rm|clean)$/.test(words[i + 1] || '')) block('deleting is not allowed. Move the file to _inbox/ and tell the user.');
-  if (first === 'find' && /\s-(delete|exec\s+(\S*\/)?rm|execdir\s+(\S*\/)?rm|ok\s+(\S*\/)?rm)\b/.test(' ' + part)) block('deleting is not allowed. Move the file to _inbox/ and tell the user.');
+  if (DELETERS.has(first)) block(`deleting is not allowed (matched the command "${first}"). Move the file to _inbox/ and tell the user.`);
+  if (first === 'git' && /^(rm|clean)$/.test(words[i + 1] || '')) block(`deleting is not allowed (matched "git ${words[i + 1]}"). Move the file to _inbox/ and tell the user.`);
+  if (first === 'find' && /\s-(delete|exec\s+(\S*\/)?rm|execdir\s+(\S*\/)?rm|ok\s+(\S*\/)?rm)\b/.test(' ' + part)) block('deleting is not allowed (matched find with -delete or rm). Move the file to _inbox/ and tell the user.');
   // Writing secrets or trust files from the shell.
   const targets = [...part.matchAll(/>>?\s*("[^"]+"|'[^']+'|[^\s;&|]+)/g)].map((m) => m[1].replace(/^["']|["']$/g, ''));
   if (/^(set-content|add-content|out-file|copy-item|move-item|new-item)$/.test(first)) { const pi = words.findIndex((w) => /^-(path|literalpath|destination|filepath)$/i.test(w)); targets.push(pi >= 0 ? words[pi + 1] : words[i + 1]); }
@@ -87,7 +92,7 @@ for (const part of parts) {
   if (first === 'sed' && words.includes('-i')) targets.push(words[words.length - 1]);
   for (const t of targets) {
     if (secret(t)) block('do not write secrets or .env files here.');
-    if (trustFile(t)) ask(`This shell command changes ${norm(t)}, a trust file. Approve only if you want this change to your rules or records.`);
+    if (trustFile(t)) block(`${norm(t)} is a trust file. Change it with the Edit tool, which shows the change and asks the person; shell writes to trust files are refused (the sandbox blocks them too).`);
   }
 }
 process.exit(0);

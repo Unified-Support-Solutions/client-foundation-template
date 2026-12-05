@@ -1,8 +1,16 @@
 // PostToolUse: watch what Claude reads for hidden instructions (Layer 4 Safety).
 // It cannot stop a read. It adds a warning so Claude treats the text as data and tells the user.
-import { readStdin, emit } from './lib.mjs';
+import path from 'node:path';
+import { ROOT, readStdin, emit } from './lib.mjs';
 
-const { tool_name = '', tool_response } = readStdin();
+const { tool_name = '', tool_input = {}, tool_response } = readStdin();
+// The foundation's own rule and instruction files mention instructions on purpose (rule 11, the READMEs,
+// the skills, dream proposals that quote them). They are not outside text, so a Read of them is not scanned.
+// Everything else is: the layers, _inbox/, connected apps, web pages, command output.
+if (tool_name === 'Read' && tool_input.file_path) {
+  const rel = path.relative(ROOT, path.resolve(ROOT, String(tool_input.file_path))).split(path.sep).join('/');
+  if (!rel.startsWith('..') && (/^(CLAUDE|FOUNDATION|CLAUDE\.local(\.example)?)\.md$/.test(rel) || /(^|\/)README\.md$/.test(rel) || rel.startsWith('.claude/'))) process.exit(0);
+}
 const full = typeof tool_response === 'string' ? tool_response : JSON.stringify(tool_response ?? '');
 // Scan the whole result in overlapping chunks (no blind spot in the middle), up to a bound.
 const LIMIT = 5_000_000, CHUNK = 100_000, OVERLAP = 2_000;

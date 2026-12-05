@@ -13,7 +13,7 @@ Ask, one at a time:
 1. Which task are you working on, or which task went wrong because Claude did not know something?
 2. What did Claude get wrong or have to ask about?
 
-Then show the user the part of `${CLAUDE_PLUGIN_ROOT}/skills/expand-the-foundation/menu.md` that fits their answer. Ask: "Which of these would have helped?" Pick one or two pieces. Not more.
+Then show the user the part of `.claude/skills/expand-the-foundation/menu.md` (in the foundation folder; in Cowork, `menu.md` in the plugin's `expand-the-foundation` skill) that fits their answer. Ask: "Which of these would have helped?" Pick one or two pieces. Not more.
 
 ## Step 2. Decide: point or write
 For each piece, decide with the user:

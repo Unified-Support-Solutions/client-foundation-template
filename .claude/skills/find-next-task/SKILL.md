@@ -18,7 +18,7 @@ Ask these questions one at a time. Wait for each answer. Write down every task t
 6. What do only you know how to do? What waits when you are away?
 7. What work do you put off because it takes too long to get started?
 
-If the user is stuck, show them the examples for their role in `${CLAUDE_PLUGIN_ROOT}/skills/find-next-task/examples.md`. Ask: "Which of these do you do, or something like it?" Use the examples only to jog memory. Record only tasks the user confirms.
+If the user is stuck, show them the examples for their role in `.claude/skills/find-next-task/examples.md` (in the foundation folder; in Cowork, `examples.md` in the plugin's `find-next-task` skill). Ask: "Which of these do you do, or something like it?" Use the examples only to jog memory. Record only tasks the user confirms.
 
 If Claude can read their calendar, sent mail or documents, ask first. Then look for recurring meetings, repeated email subjects and documents that are made again each week or month. Suggest these as candidates. Do not read anything without the user's approval.
 

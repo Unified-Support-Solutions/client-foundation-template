@@ -2,9 +2,9 @@
 // Reads 4-trust/system-access.md. Reads pass. A change is denied, asked, or allowed per the table.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, readStdin, isConnectorWrite } from './lib.mjs';
+import { ROOT, readStdin, isConnectorWrite, decideAsk } from './lib.mjs';
 
-const { tool_name = '', tool_input = {} } = readStdin();
+const { tool_name = '', tool_input = {}, permission_mode = '' } = readStdin();
 const m = tool_name.match(/^mcp__(.+?)__(.+)$/);
 if (!m) process.exit(0);
 const server = m[1].toLowerCase();
@@ -36,4 +36,4 @@ if (readRule.startsWith('no') && (!isWrite || /^(get|search|list|read|fetch|quer
 if (!isWrite) process.exit(0);
 if (rule.startsWith('yes')) process.exit(0);
 if (rule.startsWith('no')) out('deny', `4-trust/system-access.md says Claude may not change ${who}. Ask the approver to make the change, or to change the rule and record it in 4-trust/decisions.md.`);
-out('ask', `This changes ${who}. Confirm only if the approver agreed.`);
+{ const d = decideAsk(`This changes ${who}. Confirm only if the approver agreed.`, permission_mode); out(d.decision, d.reason); }

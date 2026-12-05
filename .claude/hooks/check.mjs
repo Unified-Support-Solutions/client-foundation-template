@@ -77,8 +77,8 @@ const cand = (rd('3-intelligence/task-candidates.md') || '').split(/\r?\n/).filt
 if (!rd('3-intelligence/task-candidates.md')) say('FAIL', '3-intelligence/task-candidates.md is missing');
 else if (!cand.length) say('WARN', 'no task candidates yet: run the find-next-task skill');
 else {
-  const chosen = cand.filter((l) => /\|\s*(chosen|in use)\s*\|\s*$/i.test(l)).length;
-  const open = cand.filter((l) => /\|\s*candidate\s*\|\s*$/i.test(l)).length;
+  const chosen = cand.filter((l) => /\|\s*(chosen|in use)\b[^|]*\|\s*$/i.test(l)).length;
+  const open = cand.filter((l) => /\|\s*candidate\b[^|]*\|\s*$/i.test(l)).length;
   say(chosen ? 'PASS' : 'WARN', `${cand.length} task candidate(s), ${chosen} chosen or in use${chosen ? '' : ': choose one'}`);
   if (!open) say('WARN', 'no candidate left for the next task: run find-next-task again');
 }
@@ -93,6 +93,7 @@ else {
   const ds = spawnSync(process.execPath, [path.join(dir, 'dream.mjs'), '--status'], { encoding: 'utf8', env: process.env, timeout: 30000 });
   let st = null; try { st = JSON.parse(ds.stdout); } catch {}
   if (!st) say('WARN', 'could not read the dream status');
+  else if (!st.scheduled && st.scheduler_unreadable) say('PASS', 'dreaming: the schedule file is in place, but the scheduler cannot be read from inside the sandbox, so whether it is loaded cannot be confirmed here. Run node .claude/hooks/dream.mjs --status in Terminal to be sure.');
   else if (!st.scheduled) say('WARN', 'dreaming is not scheduled on this computer: node .claude/hooks/dream.mjs --schedule (or record a decision to keep it off)');
   else if (st.last_run && Date.now() - Date.parse(st.last_run) > 3 * 864e5) say('WARN', `dreaming is scheduled but last ran ${st.last_run.slice(0, 10)}: check .claude/state/dream.err.log`);
   else say('PASS', `dreaming scheduled${st.last_run ? `, last run ${st.last_run.slice(0, 10)}` : ', not run yet'}`);
@@ -259,7 +260,9 @@ for (const n of skillDirs) {
   else if (!/^---\r?\n[\s\S]*?description:\s*\S[\s\S]*?\r?\n---/.test(md)) say('FAIL', `skill ${n}: SKILL.md needs a header on line 1 with a description`);
   else say('PASS', `skill ${n}`);
 }
-const pl = QUICK ? { error: null, stdout: '[]', quick: true } : spawnSync('claude', ['plugin', 'list', '--json'], { encoding: 'utf8', timeout: 60000 });
+// The plugin is only needed for Cowork, and `claude plugin` reaches the network (a sandbox reports that), so it runs only with --plugins.
+const PLUGINS = process.argv.includes('--plugins');
+const pl = QUICK || !PLUGINS ? { error: null, stdout: '[]', quick: true } : spawnSync('claude', ['plugin', 'list', '--json'], { encoding: 'utf8', timeout: 60000 });
 let shared = null;
 try { shared = JSON.parse(pl.stdout).find((p) => /^foundation@/.test(p.id)); } catch {}
 if (pl.quick) {}
@@ -267,7 +270,7 @@ else if (pl.error) say('WARN', 'could not list plugins (Claude Code not on PATH)
 else if (!shared && fs.existsSync(path.join(root, '.claude/skills/setup-foundation/SKILL.md'))) say('PASS', 'shared skills travel with this folder (.claude/skills); the foundation plugin is only needed for Cowork');
 else if (!shared) say('WARN', 'the shared "foundation" plugin is not installed in Claude Code: add the kit repo as a marketplace and install it (setup Step 10). If you installed it on claude.ai, it arrives at the next session start.');
 else say(shared.enabled ? 'PASS' : 'WARN', `shared foundation plugin ${shared.version}${shared.enabled ? '' : ' is installed but disabled'}`);
-const v = QUICK ? { quick: true } : spawnSync('claude', ['plugin', 'validate', '.'], { cwd: root, encoding: 'utf8', timeout: 60000 });
+const v = QUICK || !PLUGINS ? { quick: true } : spawnSync('claude', ['plugin', 'validate', '.'], { cwd: root, encoding: 'utf8', timeout: 60000 });
 if (v.quick) {}
 else if (v.error) say('WARN', 'could not run "claude plugin validate" (Claude Code not on PATH)');
 else v.status === 0 ? say('PASS', 'claude plugin validate passed') : say('FAIL', `claude plugin validate failed:\n${(v.stdout + v.stderr).split(/\r?\n/).filter((l) => /✘|error/i.test(l)).join('\n')}`);
